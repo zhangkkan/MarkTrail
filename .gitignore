@@ -1,0 +1,26 @@
+.build/
+dist/
+node_modules/
+.DS_Store
+
+# Local documents, test data and packaging outputs
+history.json
+*.app/
+*.dmg
+*.zip
+*.log
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.idea/
+.vscode/
+.env
+.env.*
+.npmrc
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+.build-release.*/
