@@ -13,6 +13,7 @@ swift -module-cache-path .build/cache scripts/icon.swift
 iconutil -c icns .build/MarkTrail.iconset -o "$res/MarkTrail.icns"
 plutil -lint Info.plist
 cp Info.plist "$bundle/Contents/"
+cp LICENSE "$res/Licenses/MarkTrail.txt"
 node scripts/notices.mjs "$res/Licenses/ThirdPartyNotices.txt"
 node_modules/.bin/esbuild scripts/editor.js --bundle --minify --target=safari17 --outfile="$web/editor.bundle.js"
 for pkg in node_modules/@codemirror/* node_modules/@lezer/* node_modules/{crelt,style-mod,w3c-keyname}; do

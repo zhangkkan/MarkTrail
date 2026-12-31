@@ -33,16 +33,16 @@ struct Sidebar: View {
                 .help("阅读统计、排序与清理")
             }.padding(.horizontal,12).padding(.top,12).padding(.bottom,4)
             ScrollView {
-                LazyVStack(alignment:.leading,spacing:4) {
+                VStack(alignment:.leading,spacing:4) {
                     group("已置顶",rows.filter(\.pinned))
                     if frequent { group("按打开频次",rest) }
                     else {
-                        ForEach(0..<5) { i in group(names[i],rest.filter { $0.group(model.now) == i }) }
+                        ForEach(0..<5, id:\.self) { i in group(names[i],rest.filter { $0.group(model.now) == i }) }
                     }
                     if rows.isEmpty {
                         Text(all.isEmpty ? "打开文件后，阅读记录会出现在这里" : "没有匹配的记录").font(.callout).foregroundStyle(.secondary).padding()
                     }
-                }.padding(.horizontal,9)
+                }.padding(.horizontal,9).padding(.bottom,12)
             }
         }.frame(width:285).background(.regularMaterial)
         .alert("清理失效记录？",isPresented:$confirm) {
@@ -54,41 +54,48 @@ struct Sidebar: View {
     }
     @ViewBuilder func group(_ label: String,_ rows:[Entry]) -> some View {
         if !rows.isEmpty {
-            Text(label).font(.caption.bold()).foregroundStyle(.secondary).padding(.leading,8).padding(.top,10)
-            ForEach(rows) { row in
-                let gone = model.missing.contains(row.path)
-                let selected = model.current?.path == row.path
-                HStack(spacing:4) {
-                    Button { model.open(row.url) } label: {
-                        VStack(alignment:.leading,spacing:5) {
-                            Text(row.title.isEmpty ? row.name : row.title)
-                                .font(.callout.weight(.medium))
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(3)
-                                .fixedSize(horizontal:false, vertical:true)
-                            Text(row.folder + " / " + row.name)
-                                .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
-                            if gone { Text("文件不存在").foregroundStyle(.secondary) }
-                        }.font(.caption).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
-                    }.buttonStyle(.plain).opacity(gone ? 0.5 : 1)
-                    Button { model.pin(row) } label: {
-                        Image(systemName:row.pinned ? "star.fill":"star").foregroundStyle(row.pinned ? Color.orange : Color.secondary.opacity(0.5))
-                    }.buttonStyle(.plain).help(row.pinned ? "取消置顶":"置顶")
-                }.padding(9).background(selected ? Color.accentColor.opacity(0.14) : .clear,in:RoundedRectangle(cornerRadius:9))
-                .help(row.path)
-                .contextMenu {
-                    Button(row.pinned ? "取消置顶":"置顶") { model.pin(row) }
-                    Divider()
-                    Button("在 VS Code 中打开") { model.edit(row.url) }.disabled(gone)
-                    Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting([row.url]) }.disabled(gone)
-                    Button("在 QSpace Pro 中显示") { model.revealInQSpace(row.url) }.disabled(gone)
-                    TerminalActions(model:model, url:row.url, missing:gone)
-                    Divider()
-                    CopyPaths(model:model, url:row.url)
-                    Divider()
-                    Button("从历史记录中移除",role:.destructive) { model.remove([row.path]) }
+            VStack(alignment:.leading,spacing:4) {
+                Text(label).font(.caption.bold()).foregroundStyle(.secondary).padding(.leading,8).padding(.top,10)
+                ForEach(rows) { row in
+                    let gone = model.missing.contains(row.path)
+                    let selected = model.current?.path == row.path
+                    HStack(spacing:4) {
+                        Button { model.open(row.url) } label: {
+                            VStack(alignment:.leading,spacing:5) {
+                                Text(row.title.isEmpty ? row.name : row.title)
+                                    .font(.callout.weight(.medium))
+                                    .multilineTextAlignment(.leading)
+                                    .lineLimit(3)
+                                    .fixedSize(horizontal:false, vertical:true)
+                                Text(row.folder + " / " + row.name)
+                                    .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                                if gone { Text("文件不存在").foregroundStyle(.secondary) }
+                            }.font(.caption).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain).opacity(gone ? 0.5 : 1)
+                        Button { model.pin(row) } label: {
+                            Image(systemName:row.pinned ? "star.fill":"star")
+                                .id(row.pinned)
+                                .foregroundStyle(row.pinned ? Color.orange : Color.secondary.opacity(0.45))
+                                .frame(width:24,height:24)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(.plain).help(row.pinned ? "取消置顶":"置顶")
+                    }.padding(.leading,9).padding(.trailing,4).padding(.vertical,8)
+                    .background(selected ? Color.accentColor.opacity(0.14) : .clear,in:RoundedRectangle(cornerRadius:9))
+                    .help(row.path)
+                    .contextMenu {
+                        Button(row.pinned ? "取消置顶":"置顶") { model.pin(row) }
+                        Divider()
+                        Button("在 VS Code 中打开") { model.edit(row.url) }.disabled(gone)
+                        Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting([row.url]) }.disabled(gone)
+                        Button("在 QSpace Pro 中显示") { model.revealInQSpace(row.url) }.disabled(gone)
+                        TerminalActions(model:model, url:row.url, missing:gone)
+                        Divider()
+                        CopyPaths(model:model, url:row.url)
+                        Divider()
+                        Button("从历史记录中移除",role:.destructive) { model.remove([row.path]) }
+                    }
                 }
-            }
+            }.id(label)
         }
     }
 }
@@ -134,61 +141,114 @@ struct ModePicker: View {
     }
 }
 
+private final class TitlebarDragView: NSView {
+    let barHeight: CGFloat = 42
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        centerTrafficLights()
+    }
+    override func layout() {
+        super.layout()
+        centerTrafficLights()
+    }
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 { window?.performZoom(nil) }
+        else { window?.performDrag(with: event) }
+    }
+    private func centerTrafficLights() {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        let buttons: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+        for type in buttons {
+            guard let btn = window.standardWindowButton(type), let container = btn.superview else { continue }
+            let targetY = container.isFlipped
+                ? (barHeight - btn.frame.height) / 2
+                : container.bounds.height - (barHeight + btn.frame.height) / 2
+            if abs(btn.frame.origin.y - targetY) > 0.5 {
+                btn.setFrameOrigin(NSPoint(x: btn.frame.origin.x, y: targetY))
+            }
+        }
+    }
+}
+
+private struct TitlebarBackground: NSViewRepresentable {
+    func makeNSView(context: Context) -> TitlebarDragView { TitlebarDragView() }
+    func updateNSView(_ nsView: TitlebarDragView, context: Context) {}
+}
+
 struct WindowView: View {
     @ObservedObject var model: Model
     @State var targeted = false
     var body: some View {
         VStack(spacing:0) {
-            HStack(spacing:16) {
-                Button { model.sidebar.toggle() } label: { Image(systemName:"sidebar.left") }.help("切换侧边栏")
-                Button { model.choose() } label: { Image(systemName:"folder.badge.plus") }.help("打开文件 ⌘O")
-                if let url = model.current {
-                    VStack(alignment:.leading,spacing:2) {
-                        Text(url.lastPathComponent).fontWeight(.semibold)
-                        Text(url.deletingLastPathComponent().path).font(.caption).foregroundStyle(.secondary)
-                    }.lineLimit(1).truncationMode(.middle).help(url.path)
-                    Spacer()
-                    if model.editor != nil {
-                        Button { model.saveDocument() } label: {
-                            Label(model.conflict ? "另存为…" : (model.dirty ? "保存 •" : "已保存"),systemImage:"square.and.arrow.down")
-                        }.disabled(!model.dirty && !model.conflict).help("保存 ⌘S")
-                    } else if let stamp = model.stamp {
-                        Text(stamp.date.formatted(date:.numeric,time:.shortened)).font(.caption).foregroundStyle(.secondary).help("修改时间")
+            ZStack {
+                TitlebarBackground()
+                HStack(spacing:10) {
+                    Button { model.sidebar.toggle() } label: {
+                        Image(systemName:"sidebar.left").font(.system(size:16)).frame(width:28,height:28).contentShape(Rectangle())
+                    }.help("切换侧边栏")
+                    Button { model.choose() } label: {
+                        Image(systemName:"folder.badge.plus").font(.system(size:16)).frame(width:28,height:28).contentShape(Rectangle())
+                    }.help("打开文件 ⌘O")
+                    if let url = model.current {
+                        HStack(spacing:5) {
+                            Text(url.deletingLastPathComponent().lastPathComponent).foregroundStyle(.secondary)
+                            Text("/").foregroundStyle(.tertiary)
+                            Text(url.lastPathComponent).fontWeight(.medium)
+                        }.font(.callout).lineLimit(1).truncationMode(.middle).padding(.leading,4).help(url.path)
+                    } else {
+                        Text("MarkTrail").font(.callout.weight(.medium)).foregroundStyle(.secondary).padding(.leading,4)
                     }
-                    if model.liveEditing {
-                        Menu {
-                            Button("插入表格") { model.editor?.insertBlock("table") }
-                            Button("插入代码块") { model.editor?.insertBlock("code") }
-                            Button("插入 Mermaid 图表") { model.editor?.insertBlock("mermaid") }
-                            Divider()
-                            Button("粘贴图片") {
-                                if model.editor?.pasteImage(from:.general) != true { model.notice = "剪贴板中没有图片。" }
+                    Spacer(minLength:12)
+                    if let url = model.current {
+                        if model.editor != nil {
+                            if model.dirty || model.conflict {
+                                Button { model.saveDocument() } label: {
+                                    Label(model.conflict ? "另存为…" : "保存 •",systemImage:"square.and.arrow.down")
+                                        .font(.caption.weight(.medium))
+                                        .padding(.horizontal,8).padding(.vertical,4)
+                                        .background(.quaternary,in:Capsule())
+                                }.help("保存 ⌘S")
+                            } else {
+                                Text("已保存").font(.caption).foregroundStyle(.tertiary)
                             }
-                        } label: { Image(systemName:"plus.circle") }
-                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("插入内容")
-                    }
-                    ModePicker(model:model)
-                    Button { model.edit(url) } label: { Label("VS Code",systemImage:"chevron.left.forwardslash.chevron.right") }
-                    Button { NSWorkspace.shared.activateFileViewerSelecting([url]) } label: { Image(systemName:"folder") }.help("在 Finder 中显示")
-                    Button { model.revealInQSpace(url) } label: {
-                        if let app = Model.qspaceApp {
-                            Image(nsImage:NSWorkspace.shared.icon(forFile:app.path))
-                                .resizable().frame(width:20,height:20)
-                        } else {
-                            Image(systemName:"square.grid.2x2")
                         }
-                    }.help("在 QSpace Pro 中显示").accessibilityLabel("在 QSpace Pro 中显示")
-                    .disabled(model.missing.contains(url.path))
-                    Menu {
-                        TerminalActions(model:model, url:url, missing:model.missing.contains(url.path))
-                    } label: { Image(systemName:"terminal") }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("终端与 Vim")
-                    Menu {
-                        Button("复制全文") { model.copy(model.editor == nil ? model.source : model.draft) }.disabled(model.problem != nil)
-                        CopyPaths(model:model, url:url)
-                    } label: { Image(systemName:"doc.on.doc") }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("复制")
-                } else { Spacer() }
-            }.buttonStyle(.plain).padding(.horizontal,18).frame(height:55)
+                        if model.liveEditing {
+                            Menu {
+                                Button("插入表格") { model.editor?.insertBlock("table") }
+                                Button("插入代码块") { model.editor?.insertBlock("code") }
+                                Button("插入 Mermaid 图表") { model.editor?.insertBlock("mermaid") }
+                                Divider()
+                                Button("粘贴图片") {
+                                    if model.editor?.pasteImage(from:.general) != true { model.notice = "剪贴板中没有图片。" }
+                                }
+                            } label: {
+                                Image(systemName:"plus").font(.system(size:16)).frame(width:28,height:28).contentShape(Rectangle())
+                            }
+                            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("插入内容")
+                        }
+                        ModePicker(model:model)
+                        Menu {
+                            if let stamp = model.stamp {
+                                Text("更新于 \(stamp.date.formatted(date:.numeric,time:.shortened))")
+                                Divider()
+                            }
+                            Button("在 VS Code 中打开") { model.edit(url) }
+                            Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                            Button("在 QSpace Pro 中显示") { model.revealInQSpace(url) }
+                                .disabled(model.missing.contains(url.path))
+                            TerminalActions(model:model, url:url, missing:model.missing.contains(url.path))
+                            Divider()
+                            Button("复制全文") { model.copy(model.editor == nil ? model.source : model.draft) }
+                                .disabled(model.problem != nil)
+                            CopyPaths(model:model, url:url)
+                        } label: {
+                            Image(systemName:"ellipsis").font(.system(size:16)).frame(width:28,height:28).contentShape(Rectangle())
+                        }
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("更多操作")
+                    }
+                }.buttonStyle(.plain).padding(.leading,76).padding(.trailing,12)
+            }.frame(height:42)
             Divider()
             HStack(spacing:0) {
                 if model.sidebar { Sidebar(model:model); Divider() }
@@ -218,7 +278,8 @@ struct WindowView: View {
                     } else if model.stamp == nil { ProgressView() }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
             }
-        }.frame(minWidth:850,minHeight:510)
+        }.ignoresSafeArea(.container, edges: .top)
+        .frame(minWidth:850,minHeight:510)
         .overlay { if targeted { RoundedRectangle(cornerRadius:12).stroke(.teal,lineWidth:4).allowsHitTesting(false) } }
         .dropDestination(for:URL.self) { urls,_ in
             let docs = urls.filter { $0.isFileURL && $0.markdown }

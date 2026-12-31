@@ -284,6 +284,41 @@ import WebKit
             model.stopEditing()
             print("Editor passed: edit, undo/redo, save, clean reload, BOM, mixed line endings, conflict, deletion")
 
+            let htmlDoc = dir.appendingPathComponent("github-readme.md")
+            try! """
+            <div align="center">
+              <img src="./test.svg" alt="Logo" width="48" height="48" onerror="window.__xss=1" />
+              <h1>Web Tools</h1>
+              <p><img src="https://img.shields.io/badge/Tools-17-2563eb?style=flat-square" alt="Tools Count" /></p>
+              <p><a href="#tips">Tips</a> <a href="javascript:window.__xss=2">Bad</a></p>
+            </div>
+            <script>window.__xss=3</script>
+
+            > [!TIP]
+            > **安全渲染提示**
+            """.write(to: htmlDoc, atomically: true, encoding: .utf8)
+            model.open(htmlDoc)
+            var htmlCheck = ""
+            for _ in 0..<50 {
+                try? await Task.sleep(for: .milliseconds(150))
+                htmlCheck = (try? await web.evaluateJavaScript("""
+                  [
+                    document.querySelector('[data-align="center"] h1')?.textContent,
+                    document.querySelector('img[width="48"]')?.naturalWidth,
+                    document.querySelector('.mt-badge-k')?.textContent,
+                    document.querySelector('.mt-badge-v')?.textContent,
+                    Boolean(document.querySelector('.mt-alert-tip .mt-alert-title')),
+                    typeof window.__xss,
+                    Boolean(document.querySelector('article script')),
+                    Boolean(document.querySelector('a[href^="javascript:"]'))
+                  ].join('|')
+                """) as? String) ?? ""
+                if htmlCheck == "Web Tools|12|Tools|17|true|undefined|false|false" { break }
+            }
+            precondition(htmlCheck == "Web Tools|12|Tools|17|true|undefined|false|false", "HTML/Alert/Sanitizer check failed: \(htmlCheck)")
+            precondition(model.history.entries.last?.title == "Web Tools", "HTML h1 title missing: \(model.history.entries.last?.title ?? "")")
+            print("Safe HTML, offline badges, GitHub alerts, and XSS sanitization passed")
+
             try? FileManager.default.removeItem(at:dir)
             exit(passed && updated?.title == "Updated" && updated?.count == 1 ? 0 : 1)
         }

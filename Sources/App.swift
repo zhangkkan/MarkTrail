@@ -24,10 +24,12 @@ import SwiftUI
             }
         }
         NSApp.mainMenu = bar
-        window = NSWindow(contentRect:NSRect(x:0,y:0,width:1160,height:760),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
+        window = NSWindow(contentRect:NSRect(x:0,y:0,width:1160,height:760),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.delegate = self
         window.isReleasedWhenClosed = false
         window.title = "MarkTrail"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
         window.contentView = NSHostingView(rootView:WindowView(model:model))
         window.center()
         window.setFrameAutosaveName("Reader")

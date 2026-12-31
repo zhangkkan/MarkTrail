@@ -6,6 +6,28 @@
 
 > macOS 14+ · 单窗口 · 默认阅读 · 离线渲染 · 两种编辑模式
 
+![MarkTrail 阅读模式（浅色）](docs/screenshots/reader-light.png)
+
+## 界面预览
+
+### 实时编辑（⌘2）
+
+光标附近显示 Markdown 标记，支持表格直接编辑、代码块语言切换与 Mermaid 预览。
+
+![MarkTrail 实时编辑模式](docs/screenshots/live-edit.png)
+
+### 源码编辑（⌘3）
+
+显示行号、语法着色与原始标记，与实时编辑共享草稿与撤销历史。
+
+![MarkTrail 源码编辑模式](docs/screenshots/source-edit.png)
+
+### 深色模式
+
+跟随系统外观自动切换侧边栏、正文、代码高亮与 Mermaid 图表配色。
+
+![MarkTrail 阅读模式（深色）](docs/screenshots/reader-dark.png)
+
 ## 适合哪些工作
 
 | 使用场景 | MarkTrail 能做什么 |
@@ -68,13 +90,13 @@ open -a "$PWD/dist/MarkTrail.app" README.md
 - 搜索框旁的排序菜单显示篇数和近 7 个自然日的统计，可清理失效记录。清理前请确认外接磁盘已连接。右键移除记录不会删除原文件。
 - 约每 0.75 秒检查当前文件，约每 15 秒及应用激活时检查历史路径。没有本地修改时自动刷新，外部刷新会重置编辑撤销历史。
 - 保存前会比对磁盘原文，检测到冲突或删除时保留草稿，可另存到新文件。保存使用 UTF-8，保留 BOM 与未改动行的换行符。切换文件、返回阅读、关闭或退出时提示处理未保存修改。强制退出可能丢失草稿。
-- 应用未启用 App Sandbox，文件访问仍受 macOS 权限限制。默认禁用原始 HTML 和远程图片，支持本地相对路径图片。点击网页链接会交给系统浏览器。Vim 集成可能请求控制「终端」的自动化权限。VS Code 和 QSpace Pro 均为可选应用。
+- 应用未启用 App Sandbox，文件访问仍受 macOS 权限限制。阅读模式仅保留安全 HTML 子集并支持离线渲染常见徽章与 GitHub 提示框，默认禁用脚本与远程图片请求，支持本地相对路径图片。点击网页链接会交给系统浏览器。Vim 集成可能请求控制「终端」的自动化权限。VS Code 和 QSpace Pro 均为可选应用。
 
 ## 开发与许可
 
 在已登录的 Mac 图形会话中运行 `bash Tests/run.sh`。构建、测试和发布检查见 [开发指南](CONTRIBUTING.md)，依赖许可见 [第三方声明](THIRD_PARTY.md)。
 
-本项目尚未选定开源许可证。当前提供的是本机构建和发布准备材料。
+MarkTrail 采用 [GNU 通用公共许可证第 3 版](LICENSE)（`GPL-3.0-only`），仅适用第 3 版。第三方组件保留各自的许可证。
 
 ## 试读示例
 

@@ -1,6 +1,6 @@
 import Foundation
 
-struct Entry: Codable, Identifiable {
+struct Entry: Codable, Identifiable, Equatable {
     let path: String
     var title = ""
     let first: Date
@@ -29,7 +29,7 @@ struct Entry: Codable, Identifiable {
     }
 }
 
-struct History {
+struct History: Equatable {
     var entries: [Entry] = []
     let file: URL
     init(file: URL) throws {
