@@ -12,6 +12,7 @@ import WebKit
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(Images(), forURLScheme:"mtimage")
         web = WKWebView(frame:.zero, configuration:config)
+        web.pageZoom = model.zoom
         self.model = model
         super.init()
         web.navigationDelegate = self
@@ -68,6 +69,25 @@ import WebKit
     }
     func command(_ redo: Bool) {
         web.evaluateJavaScript(redo ? "editor.redo()" : "editor.undo()")
+    }
+    func find(_ query: String, step: Int, completion: @escaping (Int, Int) -> Void) {
+        guard ready else { completion(0, 0); return }
+        web.callAsyncJavaScript("return editor.find(query, step)", arguments: ["query": query, "step": step], in: nil, in: .page) { result in
+            if case .success(let value) = result, let dict = value as? [String: Any],
+               let total = dict["total"] as? NSNumber, let current = dict["current"] as? NSNumber {
+                completion(current.intValue, total.intValue)
+            } else {
+                completion(0, 0)
+            }
+        }
+    }
+    func clearFind() {
+        guard ready else { return }
+        web.evaluateJavaScript("editor.clearFind()")
+    }
+    func jumpToHeading(_ text: String) {
+        guard ready else { return }
+        web.callAsyncJavaScript("editor.jumpToHeading(text)", arguments: ["text": text], in: nil, in: .page)
     }
     func reload(_ text: String, stamp: Stamp) {
         guard let model, ready, !reloading else { return }

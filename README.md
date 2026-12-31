@@ -60,10 +60,11 @@
 
 ## 核心特性
 
-- **打开即读，极致轻量**：原生 macOS 单行紧凑顶栏与侧边栏，仅在进入编辑模式时按需载入 CodeMirror 6。所有渲染脚本随应用本地打包，无外部 CDN 依赖，自动适配系统深浅色。
+- **打开即读，极致轻量**：原生 macOS 单行紧凑顶栏与侧边栏，支持**原生多窗口（`⌘N`）**实时共享阅读历史与缩放比例；仅在进入编辑模式时按需载入 CodeMirror 6，所有渲染资源随应用本地打包。
+- **高效阅读体验**：支持页内查找（`⌘F`）、文档大纲跳转（`⇧⌘O`）、阅读模式代码块一键复制、图片与 Mermaid 图表点击放大（Lightbox）、字号缩放记忆（`⌘+` / `⌘-` / `⌘0`）以及文档滚动位置记忆。
 - **保留原有工作流**：不扫描全盘建索引，不迁移文件，只记录你打开过的路径。移动文件后旧路径会标注失效，可一键清理。
 - **现代 GitHub README 友好**：阅读模式支持安全 HTML 子集（居中头图、`<details>`、`<kbd>` 等）、离线渲染 shields.io 徽章、GitHub Alerts（`[!NOTE]`/`[!TIP]` 等）与横向滚动宽表，默认禁用脚本与远程图片请求。
-- **按需编辑与清晰边界**：实时编辑与源码编辑共享草稿、选区与撤销历史。当前定位为单窗口、单文档、UTF-8、本机使用，不包含多标签、跨设备同步、协作或知识图谱。
+- **按需编辑与清晰边界**：实时编辑与源码编辑共享草稿、选区与撤销历史。定位为本机、离线、UTF-8 的轻量化工具，不包含云同步、协作或知识图谱。
 
 ## 三种模式
 
@@ -72,6 +73,10 @@
 | `⌘1` | **阅读模式**：每次打开文件默认进入，无编辑干扰，自动跟随磁盘变更 |
 | `⌘2` | **实时编辑**：光标附近展开 Markdown 标记，其余内容按排版显示 |
 | `⌘3` | **源码编辑**：显示行号、语法着色与原始 Markdown 标记 |
+| `⌘N` | **新建窗口**：原生多窗口并排对照阅读，共享实时历史记录 |
+| `⌘F` / `⌘G` / `⇧⌘G` | **页内查找**：阅读与编辑模式均支持实时高亮与上/下一个跳转 |
+| `⇧⌘O` | **文档大纲**：弹出标题目录，一键平滑跳转至指定章节 |
+| `⌘+` / `⌘-` / `⌘0` | **页面缩放**：放大、缩小或重置为 100%（跨窗口同步并自动记忆） |
 | `⌘B` / `⌘I` / `⌘K` | 实时编辑中添加粗体、斜体或链接 |
 | `⌘S` / `⇧⌘S` | 保存原文件，或另存为新文件并打开副本 |
 | `⌘Z` / `⇧⌘Z` | 撤销或重做（切换模式与自动刷新均不增加阅读次数） |
@@ -87,6 +92,20 @@
 
 ## 从源码运行
 
+### 方式一：下载预编译版本或 Homebrew（推荐）
+
+- **GitHub Releases**：前往 [Releases](https://github.com/zhangkkan/MarkTrail/releases) 下载通用二进制安装包 `MarkTrail-v*-universal.dmg`（同时支持 Apple Silicon 与 Intel）及 `SHA256SUMS.txt`。
+- **Homebrew Cask**（发布个人 Tap 后可用）：
+  ```bash
+  brew tap zhangkkan/tap
+  brew install --cask marktrail
+  ```
+
+> [!TIP]
+> 预编译 Release 为本机/CI ad hoc 签名而非 Apple 公证包。若首次打开被 macOS 拦截，执行 `xattr -dr com.apple.quarantine /Applications/MarkTrail.app` 即可。
+
+### 方式二：从源码构建
+
 需要 **macOS 14+**、Xcode Command Line Tools（提供 Swift 与 macOS SDK），以及 Node.js 和 npm。
 
 ```bash
@@ -97,8 +116,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 open -a "$PWD/dist/MarkTrail.app" README.md
 ```
 
-> [!TIP]
-> 首次安装 npm 依赖需要联网，依赖齐全后即可完全离线构建。生成的 `dist/MarkTrail.app` 使用当前 Mac 的 CPU 架构和本机 ad hoc 签名，并非经 Apple 公证的通用分发包。
+如需构建 Apple Silicon + Intel 通用二进制，运行 `./build.sh --universal`。首次安装 npm 依赖需要联网，依赖齐全后即可完全离线构建。
 
 ### 设为默认阅读器
 
@@ -116,7 +134,7 @@ open -a "$PWD/dist/MarkTrail.app" README.md
 ## 开发与许可
 
 - 运行测试：在已登录的 Mac 图形会话中执行 `bash Tests/run.sh`。
-- 更多指引：构建、测试与发布检查见 [开发指南](CONTRIBUTING.md)，依赖与随包声明见 [第三方声明](THIRD_PARTY.md)。
+- 项目规划与文档：版本规划见 [路线图](ROADMAP.md)，变更记录见 [更新日志](CHANGELOG.md)，构建与发布检查见 [开发指南](CONTRIBUTING.md)，依赖与随包声明见 [第三方声明](THIRD_PARTY.md)。
 - 开源协议：MarkTrail 采用 [GNU 通用公共许可证第 3 版](LICENSE)（`GPL-3.0-only`），仅适用第 3 版；第三方组件保留各自许可证。
 
 ## 试读示例

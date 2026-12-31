@@ -3,13 +3,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 files=(
-  .gitignore LICENSE README.md README.en.md CONTRIBUTING.md THIRD_PARTY.md
+  .gitignore LICENSE README.md README.en.md CHANGELOG.md ROADMAP.md CONTRIBUTING.md THIRD_PARTY.md
+  .github/workflows/{ci.yml,release.yml}
+  .github/ISSUE_TEMPLATE/{bug_report.yml,feature_request.yml,config.yml}
+  .github/PULL_REQUEST_TEMPLATE.md
   docs/icon.png docs/screenshots/{reader-light,reader-dark,live-edit,source-edit}.png
+  packaging/homebrew/marktrail.rb
   Info.plist package.json package-lock.json build.sh
   Sources/{App,Editor,History,Model,Reader,Window}.swift
   Tests/{HistoryTests.swift,Smoke.swift,run.sh}
   Web/{editor.html,index.html,reader.css,reader.js}
-  scripts/{blocks.js,editor.js,icon.swift,live.js,notices.mjs,source-release.sh,table.js}
+  scripts/{blocks.js,editor.js,icon.swift,live.js,notices.mjs,package-release.sh,source-release.sh,table.js}
 )
 for f in "${files[@]}"; do
   if [[ ! -f "$f" || -L "$f" ]]; then echo "Expected a regular file: $f" >&2; exit 1; fi

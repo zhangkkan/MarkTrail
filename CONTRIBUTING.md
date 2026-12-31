@@ -20,8 +20,10 @@
 
 ## 发布前检查
 
-- 确认源码包和应用包都包含 [GPL 3.0 许可证](LICENSE)。发布应用时一并提供该构建对应的完整源码和构建脚本。检查 [第三方声明](THIRD_PARTY.md)。
+- 确认源码包和应用包都包含 [GPL 3.0 许可证](LICENSE)。发布应用时一并提供该构建对应的完整源码和构建脚本。检查 [第三方声明](THIRD_PARTY.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+- 本地打包验证：运行 `./build.sh --universal && ./scripts/package-release.sh vX.Y.Z`，将自动生成通用二进制 `.dmg`、`.zip`、源码包、`SHA256SUMS.txt` 与可直接放入 Tap 的 `dist/marktrail.rb`。
+- GitHub Actions 自动发版：更新 `Info.plist` 版本号与 `CHANGELOG.md` 后推送形如 `v1.3.0` 的 Tag（`git tag v1.3.0 && git push origin v1.3.0`），`.github/workflows/release.yml` 会自动构建 Universal Binary 并创建 GitHub Release。
+- Homebrew Tap 自动同步（可选）：创建公开仓库 `zhangkkan/homebrew-tap`（含 `Casks/` 目录），并在本仓库 Settings → Secrets 中配置拥有该 Tap 仓库写权限的 `HOMEBREW_TAP_TOKEN`，此后每次发版会自动更新 `Casks/marktrail.rb`；未配置时也可直接从 Release 附件下载 `marktrail.rb` 手动提交。
 - 运行 `./scripts/source-release.sh` 生成源码压缩包。它只收录清单中的普通文件，检查常见绝对路径、密钥格式和依赖下载域名。仍需人工检查正文、截图和演示文档。不要直接压缩工作目录。
 - 如使用 Git，单独核对已暂存文件、旧提交、作者姓名与邮箱、远端地址。不要提交阅读历史、客户文档、私人截图、证书、密钥、缓存、应用备份或测试日志。
-- 在干净目录解压后重新构建并跑测试。发布预编译应用前核实分发签名、公证、CPU 架构及最低系统版本。当前脚本只生成本机 ad hoc 签名的应用。
-- 对外公布问题反馈和安全问题的私密报告渠道。报告中避免附带未经处理的本机路径、完整历史文件或真实剪贴板内容。
+- 在干净目录解压后重新构建并跑测试。当前脚本和 CI 生成 ad hoc 签名的应用；若后续需要免 Gatekeeper 提示，需另行配置 Developer ID 签名与 Apple 公证。

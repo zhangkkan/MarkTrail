@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build Universal Binary (arm64 + x86_64)
+        run: ./build.sh --universal
+
+      - name: Verify Universal Binary architectures
+        run: |
+          info=$(lipo -info dist/MarkTrail.app/Contents/MacOS/MarkTrail)
+          echo "$info"
+          echo "$info" | grep -q "arm64"
+          echo "$info" | grep -q "x86_64"
+
+      - name: Run History unit tests
+        run: |
+          mkdir -p .build/cache
+          swiftc -module-cache-path .build/cache Sources/History.swift Tests/HistoryTests.swift -o .build/history-tests
+          .build/history-tests
+
+      - name: Verify source release archive
+        run: ./scripts/source-release.sh

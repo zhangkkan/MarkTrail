@@ -83,6 +83,7 @@ struct Sidebar: View {
                     .background(selected ? Color.accentColor.opacity(0.14) : .clear,in:RoundedRectangle(cornerRadius:9))
                     .help(row.path)
                     .contextMenu {
+                        Button("在新窗口中打开") { model.openInNewWindow?(row.url) }.disabled(gone)
                         Button(row.pinned ? "取消置顶":"置顶") { model.pin(row) }
                         Divider()
                         Button("在 VS Code 中打开") { model.edit(row.url) }.disabled(gone)
@@ -176,6 +177,86 @@ private struct TitlebarBackground: NSViewRepresentable {
     func updateNSView(_ nsView: TitlebarDragView, context: Context) {}
 }
 
+struct OutlinePopover: View {
+    @ObservedObject var model: Model
+    var body: some View {
+        let minLevel = model.outline.map(\.level).min() ?? 1
+        VStack(alignment: .leading, spacing: 0) {
+            Text("文档大纲")
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(model.outline) { item in
+                        let indent = CGFloat(max(0, item.level - minLevel)) * 12
+                        Button { model.jumpToHeading(item) } label: {
+                            Text(item.text)
+                                .font(item.level <= minLevel ? .callout.weight(.medium) : .callout)
+                                .foregroundStyle(item.level <= minLevel ? .primary : .secondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.leading, 10 + indent)
+                                .padding(.trailing, 10)
+                                .padding(.vertical, 5)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }.padding(.vertical, 6)
+            }
+        }
+        .frame(width: 280)
+        .frame(maxHeight: 420)
+    }
+}
+
+struct FindBar: View {
+    @ObservedObject var model: Model
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .font(.caption)
+            TextField("在文档中查找…", text: $model.findQuery)
+                .textFieldStyle(.plain)
+                .font(.callout)
+                .frame(width: 170)
+                .focused($focused)
+                .onChange(of: model.findQuery) { _, _ in model.runFind(step: 0) }
+                .onSubmit { model.runFind(step: 1) }
+            if !model.findQuery.isEmpty {
+                Text(model.findTotal > 0 ? "\(model.findCurrent)/\(model.findTotal)" : "无匹配")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(model.findTotal > 0 ? Color.secondary : Color.orange)
+                    .fixedSize()
+            }
+            Button { model.runFind(step: -1) } label: {
+                Image(systemName: "chevron.up").frame(width: 20, height: 20).contentShape(Rectangle())
+            }.buttonStyle(.plain).disabled(model.findTotal == 0).help("上一个 ⇧⌘G")
+            Button { model.runFind(step: 1) } label: {
+                Image(systemName: "chevron.down").frame(width: 20, height: 20).contentShape(Rectangle())
+            }.buttonStyle(.plain).disabled(model.findTotal == 0).help("下一个 ⌘G")
+            Button { model.closeFind() } label: {
+                Image(systemName: "xmark").font(.caption).frame(width: 20, height: 20).contentShape(Rectangle())
+            }.buttonStyle(.plain).keyboardShortcut(.escape, modifiers: []).help("关闭查找 Esc")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12), lineWidth: 1))
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        .onAppear {
+            DispatchQueue.main.async { focused = true }
+        }
+    }
+}
+
 struct WindowView: View {
     @ObservedObject var model: Model
     @State var targeted = false
@@ -227,12 +308,29 @@ struct WindowView: View {
                             }
                             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("插入内容")
                         }
+                        if !model.outline.isEmpty {
+                            Button { model.showOutline.toggle() } label: {
+                                Image(systemName:"list.bullet.indent").font(.system(size:16)).frame(width:28,height:28).contentShape(Rectangle())
+                            }
+                            .help("文档大纲 ⇧⌘O")
+                            .popover(isPresented:$model.showOutline, arrowEdge:.bottom) {
+                                OutlinePopover(model:model)
+                            }
+                        }
                         ModePicker(model:model)
                         Menu {
                             if let stamp = model.stamp {
                                 Text("更新于 \(stamp.date.formatted(date:.numeric,time:.shortened))")
                                 Divider()
                             }
+                            Button("页内查找…") { model.openFind() }
+                            Button("在新窗口中打开") { model.openInNewWindow?(url) }
+                            Menu("缩放（\(Int((model.zoom * 100).rounded()))%）") {
+                                Button("放大") { model.zoomIn() }.disabled(model.zoom >= 1.74)
+                                Button("缩小") { model.zoomOut() }.disabled(model.zoom <= 0.76)
+                                Button("实际大小 (100%)") { model.zoomReset() }.disabled(abs(model.zoom - 1.0) <= 0.01)
+                            }
+                            Divider()
                             Button("在 VS Code 中打开") { model.edit(url) }
                             Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                             Button("在 QSpace Pro 中显示") { model.revealInQSpace(url) }
@@ -277,6 +375,11 @@ struct WindowView: View {
                         }.padding()
                     } else if model.stamp == nil { ProgressView() }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
+                .overlay(alignment:.topTrailing) {
+                    if model.showFind {
+                        FindBar(model:model).padding(.top,10).padding(.trailing,14)
+                    }
+                }
             }
         }.ignoresSafeArea(.container, edges: .top)
         .frame(minWidth:850,minHeight:510)

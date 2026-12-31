@@ -60,10 +60,11 @@ Open a release note, an AI-generated debugging log, or a repository README strai
 
 ## Features
 
-- **Read First, Lightweight by Design**: Native macOS compact single-row titlebar and sidebar; CodeMirror 6 is only loaded when you enter an editing mode. All rendering assets are bundled locally with zero external CDN requests and full Light/Dark mode support.
+- **Read First, Lightweight by Design**: Native macOS compact single-row titlebar, sidebar, and **native multi-window (`⌘N`)** with live shared history and zoom sync; CodeMirror 6 is only loaded when you enter an editing mode, with all assets bundled offline.
+- **Thoughtful Reading Ergonomics**: In-page find (`⌘F`), document outline popover (`⇧⌘O`), one-click code copy in Reading mode, click-to-zoom lightbox for images & Mermaid diagrams, persisted page zoom (`⌘+` / `⌘-` / `⌘0`), and session scroll memory.
 - **Zero-Friction Local Workflow**: Never crawls your disk or moves your files — only tracks files you explicitly open. Missing paths are marked automatically and can be cleaned up in one click.
 - **Modern GitHub README Support**: Safely renders an allowlisted GitHub HTML subset (centered hero blocks, `<details>`, `<kbd>`, etc.), renders `shields.io` badges 100% offline, styles GitHub Alerts (`[!NOTE]`, `[!TIP]`, etc.), and wraps wide tables in smooth horizontal scroll containers while blocking scripts and remote image requests.
-- **Focused Scope**: Live Edit and Source Edit share drafts, selections, and undo history. Intentionally designed as a single-window, single-document, UTF-8 local macOS utility — no tabs, cloud sync, collaboration, or knowledge graph.
+- **Focused Scope**: Live Edit and Source Edit share drafts, selections, and undo history. Intentionally designed as a local, offline, UTF-8 macOS utility — no cloud sync, collaboration, or knowledge graph.
 
 ## Three Modes
 
@@ -72,6 +73,10 @@ Open a release note, an AI-generated debugging log, or a repository README strai
 | `⌘1` | **Reading Mode**: Default view on open; distraction-free and auto-refreshes when the file changes on disk |
 | `⌘2` | **Live Editing**: Reveals Markdown syntax around the cursor while rendering the rest in place |
 | `⌘3` | **Source Editing**: Line numbers, Markdown syntax coloring, and raw characters |
+| `⌘N` | **New Window**: Native side-by-side multi-window support with live shared history |
+| `⌘F` / `⌘G` / `⇧⌘G` | **In-Page Find**: Live match highlighting and navigation in Reading & Editing modes |
+| `⇧⌘O` | **Document Outline**: Popover table of contents to jump smoothly to any heading |
+| `⌘+` / `⌘-` / `⌘0` | **Page Zoom**: Zoom in, zoom out, or reset to 100% (persisted & synced across windows) |
 | `⌘B` / `⌘I` / `⌘K` | Bold, italic, or link formatting in Live Editing |
 | `⌘S` / `⇧⌘S` | Save in place, or Save As a new copy and open it |
 | `⌘Z` / `⇧⌘Z` | Undo / Redo (switching modes and external refreshes do not increment open counts) |
@@ -87,6 +92,20 @@ Click the **＋** button in the titlebar during Live Editing, or type Markdown d
 
 ## Build from Source
 
+### Option 1: Prebuilt Universal Binary or Homebrew (Recommended)
+
+- **GitHub Releases**: Download `MarkTrail-v*-universal.dmg` (Apple Silicon + Intel) and `SHA256SUMS.txt` from [Releases](https://github.com/zhangkkan/MarkTrail/releases).
+- **Homebrew Cask** (once published to your tap):
+  ```bash
+  brew tap zhangkkan/tap
+  brew install --cask marktrail
+  ```
+
+> [!TIP]
+> Prebuilt releases are ad-hoc signed rather than Apple notarized. If macOS Gatekeeper blocks first launch, run `xattr -dr com.apple.quarantine /Applications/MarkTrail.app`.
+
+### Option 2: Build Locally
+
 Requires **macOS 14+**, Xcode Command Line Tools (Swift & macOS SDK), and Node.js / npm.
 
 ```bash
@@ -97,8 +116,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 open -a "$PWD/dist/MarkTrail.app" README.en.md
 ```
 
-> [!TIP]
-> Network access is only needed for the initial `npm ci` dependency install; subsequent builds work completely offline. The generated `dist/MarkTrail.app` targets your current Mac's CPU architecture with local ad hoc signing and is not an Apple-notarized universal release binary.
+Run `./build.sh --universal` to produce an `arm64 + x86_64` Universal Binary. Network access is only needed for the initial `npm ci` dependency install.
 
 ### Set as Default Markdown Reader
 
@@ -116,7 +134,7 @@ open -a "$PWD/dist/MarkTrail.app" README.en.md
 ## Development and License
 
 - **Tests**: Run `bash Tests/run.sh` inside a logged-in macOS graphical session.
-- **Docs**: See [CONTRIBUTING.md](CONTRIBUTING.md) for development & release checklists, and [THIRD_PARTY.md](THIRD_PARTY.md) for bundled third-party licenses.
+- **Docs**: See [ROADMAP.md](ROADMAP.md) for upcoming plans, [CHANGELOG.md](CHANGELOG.md) for release notes, [CONTRIBUTING.md](CONTRIBUTING.md) for build & release checklists, and [THIRD_PARTY.md](THIRD_PARTY.md) for bundled third-party licenses.
 - **License**: MarkTrail is licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`). Third-party components retain their respective licenses.
 
 ## Quick Tryout

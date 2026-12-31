@@ -1,0 +1,119 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.3.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build Universal Binary (arm64 + x86_64)
+        run: ./build.sh --universal
+
+      - name: Run History unit tests
+        run: |
+          mkdir -p .build/cache
+          swiftc -module-cache-path .build/cache Sources/History.swift Tests/HistoryTests.swift -o .build/history-tests
+          .build/history-tests
+
+      - name: Package DMG, ZIP, Source Archive, Checksums & Homebrew Cask
+        run: ./scripts/package-release.sh "${{ steps.meta.outputs.tag }}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          cat > .build/release-notes.md <<'EOF'
+          ## MarkTrail __TAG__
+
+          Universal Binary (`arm64` Apple Silicon + `x86_64` Intel) for macOS 14+.
+
+          ### Downloads
+          - **DMG Installer**: `MarkTrail-__TAG__-universal.dmg`
+          - **App ZIP**: `MarkTrail-__TAG__-universal.zip`
+          - **Source Archive**: `MarkTrail-__TAG__-source.zip` (GPL-3.0-only)
+          - **Checksums**: `SHA256SUMS.txt`
+          - **Homebrew Cask Formula**: `marktrail.rb`
+
+          ### First-Launch Note (Ad-hoc Signed Build)
+          This build is ad-hoc signed rather than Apple notarized. If macOS Gatekeeper blocks opening the app, run:
+          ```sh
+          xattr -dr com.apple.quarantine /Applications/MarkTrail.app
+          ```
+          EOF
+          sed -i '' "s/__TAG__/${TAG}/g" .build/release-notes.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "dist/MarkTrail-${TAG}-universal.dmg" \
+              "dist/MarkTrail-${TAG}-universal.zip" \
+              "dist/MarkTrail-${TAG}-source.zip" \
+              "dist/SHA256SUMS.txt" \
+              "dist/marktrail.rb" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              "dist/MarkTrail-${TAG}-universal.dmg" \
+              "dist/MarkTrail-${TAG}-universal.zip" \
+              "dist/MarkTrail-${TAG}-source.zip" \
+              "dist/SHA256SUMS.txt" \
+              "dist/marktrail.rb" \
+              --title "MarkTrail ${TAG}" \
+              --notes-file .build/release-notes.md \
+              --generate-notes
+          fi
+
+      - name: Sync Homebrew Tap (Optional)
+        if: env.TAP_TOKEN != ''
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'zhangkkan/homebrew-tap' }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TAP_TOKEN}" | base64 | tr -d '\n')"
+          git -c "http.extraheader=${auth_header}" clone "https://github.com/${TAP_REPO}.git" .build/homebrew-tap
+          mkdir -p .build/homebrew-tap/Casks
+          cp dist/marktrail.rb .build/homebrew-tap/Casks/marktrail.rb
+          cd .build/homebrew-tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/marktrail.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "Update marktrail to ${TAG}"
+            git -c "http.extraheader=${auth_header}" push
+          fi

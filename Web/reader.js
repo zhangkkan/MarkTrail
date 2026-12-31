@@ -230,6 +230,135 @@ function wrapTables() {
   }
 }
 
+function enhanceCodeBlocks() {
+  for (const pre of article.querySelectorAll('pre')) {
+    const code = pre.querySelector('code')
+    if (!code || code.classList.contains('language-mermaid')) continue
+    if (pre.parentElement?.classList.contains('mt-pre-wrap')) continue
+    const wrap = document.createElement('div')
+    wrap.className = 'mt-pre-wrap'
+    pre.replaceWith(wrap)
+    wrap.append(pre)
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'mt-copy-btn'
+    btn.textContent = '复制'
+    let resetTimer
+    btn.onclick = e => {
+      e.stopPropagation()
+      window.webkit?.messageHandlers?.copy?.postMessage(code.textContent || '')
+      btn.textContent = '已复制 ✓'
+      btn.classList.add('copied')
+      clearTimeout(resetTimer)
+      resetTimer = setTimeout(() => {
+        btn.textContent = '复制'
+        btn.classList.remove('copied')
+      }, 1500)
+    }
+    wrap.append(btn)
+  }
+}
+
+// In-page find (⌘F / ⌘G / ⇧⌘G)
+let findMarks = [], findIndex = -1, findQuery = ''
+
+function mtClearFind() {
+  for (const mark of findMarks) {
+    const parent = mark.parentNode
+    if (!parent) continue
+    parent.replaceChild(document.createTextNode(mark.textContent), mark)
+    parent.normalize()
+  }
+  findMarks = []
+  findIndex = -1
+  findQuery = ''
+}
+
+function mtFind(query, step = 0) {
+  const q = (query || '').trim()
+  if (!q) {
+    mtClearFind()
+    return { total: 0, current: 0 }
+  }
+  if (q.toLowerCase() !== findQuery.toLowerCase() || findMarks.length === 0) {
+    mtClearFind()
+    findQuery = q
+    const needle = q.toLowerCase()
+    const nodes = []
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT
+        if (n.parentElement?.closest('button, .mt-copy-btn, .diagram, script, style')) return NodeFilter.FILTER_REJECT
+        return NodeFilter.FILTER_ACCEPT
+      }
+    })
+    let cur
+    while ((cur = walker.nextNode())) nodes.push(cur)
+    for (const node of nodes) {
+      const text = node.nodeValue
+      const lower = text.toLowerCase()
+      let pos = 0, idx = lower.indexOf(needle, pos)
+      if (idx < 0) continue
+      const frag = document.createDocumentFragment()
+      while (idx >= 0) {
+        if (idx > pos) frag.append(document.createTextNode(text.slice(pos, idx)))
+        const mark = document.createElement('mark')
+        mark.className = 'mt-find'
+        mark.textContent = text.slice(idx, idx + q.length)
+        frag.append(mark)
+        findMarks.push(mark)
+        pos = idx + q.length
+        idx = lower.indexOf(needle, pos)
+      }
+      if (pos < text.length) frag.append(document.createTextNode(text.slice(pos)))
+      node.parentNode.replaceChild(frag, node)
+    }
+    findIndex = findMarks.length ? 0 : -1
+  } else if (step !== 0 && findMarks.length) {
+    findIndex = (findIndex + step + findMarks.length) % findMarks.length
+  }
+  for (const m of findMarks) m.classList.remove('mt-find-current')
+  if (findIndex >= 0 && findMarks[findIndex]) {
+    const active = findMarks[findIndex]
+    active.classList.add('mt-find-current')
+    active.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  return { total: findMarks.length, current: findMarks.length ? findIndex + 1 : 0 }
+}
+
+// Image & diagram Lightbox
+let lightbox = null
+function closeLightbox() {
+  if (lightbox) { lightbox.remove(); lightbox = null }
+}
+function openLightbox(content) {
+  closeLightbox()
+  const overlay = document.createElement('div')
+  overlay.className = 'mt-lightbox'
+  overlay.onclick = closeLightbox
+  overlay.append(content)
+  document.body.append(overlay)
+  lightbox = overlay
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lightbox) {
+    e.preventDefault()
+    closeLightbox()
+  }
+})
+
+function collectOutline() {
+  return [...article.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+    .map(el => ({ id: el.id, level: Number(el.tagName[1]), text: el.textContent.trim() }))
+    .filter(item => item.id && item.text)
+}
+
+window.mtFind = mtFind
+window.mtClearFind = mtClearFind
+window.mtOutline = collectOutline
+window.mtScrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+window.mtScrollY = () => window.scrollY
+
 let version = 0, library, queue = Promise.resolve(), current
 const dark = matchMedia('(prefers-color-scheme: dark)')
 
@@ -257,7 +386,7 @@ function diagrams(id, top) {
         block.parentNode.replaceWith(div)
       } catch (e) { block.title = String(e) }
     }
-    if (version === id && scrollY === 0) scrollTo(0, top)
+    if (version === id && top > 0 && Math.abs(scrollY - top) > 4) scrollTo(0, top)
   }).catch(console.error)
 }
 
@@ -273,8 +402,11 @@ function heading(tokens) {
   return ''
 }
 
-function render(source, base, keep) {
-  const top = keep ? scrollY : 0
+function render(source, base, keep, restoreY = 0) {
+  closeLightbox()
+  const activeQuery = keep ? findQuery : ''
+  mtClearFind()
+  const top = keep ? scrollY : (typeof restoreY === 'number' && restoreY > 0 ? restoreY : 0)
   current = { source, base }
   const tokens = md.parse(source, { base })
   const rawHtml = md.renderer.render(tokens, md.options, { base })
@@ -286,6 +418,7 @@ function render(source, base, keep) {
   }
   enhanceAlerts()
   wrapTables()
+  enhanceCodeBlocks()
   const used = new Set()
   for (const el of article.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
     const slug = el.textContent.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
@@ -294,18 +427,39 @@ function render(source, base, keep) {
     el.id = name
     used.add(name)
   }
+  window.webkit?.messageHandlers?.outline?.postMessage(collectOutline())
   scrollTo(0, top)
   diagrams(++version, top)
+  if (activeQuery) mtFind(activeQuery, 0)
   return article.querySelector('h1')?.textContent?.trim() || heading(tokens)
 }
 
 dark.onchange = () => { if (current) render(current.source, current.base, true) }
 article.onclick = e => {
+  if (e.target.closest('.mt-copy-btn')) return
   const link = e.target.closest('a')
-  if (!link) return
-  e.preventDefault()
-  const href = link.getAttribute('href')
-  if (!href) return
-  if (href.startsWith('#')) document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  else window.webkit.messageHandlers.link.postMessage(href)
+  if (link) {
+    e.preventDefault()
+    const href = link.getAttribute('href')
+    if (!href) return
+    if (href.startsWith('#')) document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    else window.webkit.messageHandlers.link.postMessage(href)
+    return
+  }
+  const img = e.target.closest('img')
+  if (img && img.src) {
+    const big = document.createElement('img')
+    big.src = img.src
+    if (img.alt) big.alt = img.alt
+    openLightbox(big)
+    return
+  }
+  const diagram = e.target.closest('.diagram')
+  const svg = diagram?.querySelector('svg')
+  if (svg) {
+    const box = document.createElement('div')
+    box.className = 'mt-lightbox-svg'
+    box.append(svg.cloneNode(true))
+    openLightbox(box)
+  }
 }

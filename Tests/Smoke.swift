@@ -319,6 +319,49 @@ import WebKit
             precondition(model.history.entries.last?.title == "Web Tools", "HTML h1 title missing: \(model.history.entries.last?.title ?? "")")
             print("Safe HTML, offline badges, GitHub alerts, and XSS sanitization passed")
 
+            // P0 + Multi-Window checks: outline, code copy button, in-page find, lightbox, shared HistoryStore & zoom
+            let richDoc = dir.appendingPathComponent("p0-checks.md")
+            try! """
+            # P0 Overview
+
+            ## Section One
+            Alpha beta alpha gamma.
+
+            ```swift
+            let greeting = "hi"
+            ```
+
+            ![Sample](test.svg)
+
+            ## Section Two
+            Final alpha section.
+            """.write(to: richDoc, atomically: true, encoding: .utf8)
+            model.open(richDoc)
+            for _ in 0..<50 {
+                if model.outline.count == 3 { break }
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+            precondition(model.outline.map(\.text) == ["P0 Overview", "Section One", "Section Two"], "Outline mismatch: \(model.outline)")
+            let hasCopyBtn = (try? await web.evaluateJavaScript("Boolean(document.querySelector('.mt-pre-wrap .mt-copy-btn'))") as? Bool) ?? false
+            precondition(hasCopyBtn, "Missing reader code copy button")
+            let findResult = (try? await web.evaluateJavaScript("(() => { const r1 = mtFind('alpha', 0); const r2 = mtFind('alpha', 1); const marks = document.querySelectorAll('mark.mt-find').length; mtClearFind(); const cleared = document.querySelectorAll('mark.mt-find').length; return [r1.total, r1.current, r2.current, marks, cleared].join('|'); })()") as? String) ?? ""
+            precondition(findResult == "3|1|2|3|0", "Reader find failed: \(findResult)")
+            let lightboxResult = (try? await web.evaluateJavaScript("(() => { document.querySelector('article img').click(); const open = Boolean(document.querySelector('.mt-lightbox img')); document.querySelector('.mt-lightbox').click(); const closed = !document.querySelector('.mt-lightbox'); return open + '|' + closed; })()") as? String) ?? ""
+            precondition(lightboxResult == "true|true", "Lightbox failed: \(lightboxResult)")
+
+            // Multi-window shared HistoryStore + zoom sync
+            let secondModel = Model(store: model.store)
+            secondModel.timer?.invalidate()
+            let prevZoom = model.zoom
+            model.zoomIn()
+            precondition(abs(secondModel.zoom - model.zoom) < 0.001 && abs(secondModel.reader.web.pageZoom - model.zoom) < 0.001, "Zoom did not sync across windows")
+            model.store.zoom = prevZoom
+            let firstEntry = model.history.entries[0]
+            model.pin(firstEntry)
+            precondition(secondModel.history.entries[0].pinned == !firstEntry.pinned, "Shared HistoryStore pin did not sync")
+            secondModel.cleanup()
+            print("P0 reader features (outline, find, code copy, lightbox, zoom) and multi-window sync passed")
+
             try? FileManager.default.removeItem(at:dir)
             exit(passed && updated?.title == "Updated" && updated?.count == 1 ? 0 : 1)
         }

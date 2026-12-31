@@ -1,0 +1,62 @@
+name: Bug Report / 问题反馈
+description: Report a bug or rendering issue in MarkTrail
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先确保不包含私人绝对路径、完整 `history.json`、敏感文档或真实剪贴板内容。
+        Thanks for reporting! Please strip any private file paths, `history.json`, or sensitive document content.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述 / Description
+      description: 清晰描述发生了什么，以及你期望的行为。
+      placeholder: 例如：点击某功能后未生效，或某个 Markdown 语法渲染异常……
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤 / Steps to Reproduce
+      placeholder: |
+        1. 打开测试文档
+        2. 执行操作 ...
+        3. 观察到结果 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: markdown
+    attributes:
+      label: 最小脱敏 Markdown 示例 / Minimal Sanitized Markdown (Optional)
+      render: markdown
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS 版本 / macOS Version
+      placeholder: e.g. macOS 15.2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 芯片架构 / Chip
+      options:
+        - Apple Silicon (arm64)
+        - Intel (x86_64)
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: MarkTrail 版本或 Commit / Version
+      placeholder: e.g. v1.2.0 or main@3c79b28
+    validations:
+      required: true
