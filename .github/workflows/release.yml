@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -99,12 +99,15 @@ jobs:
           fi
 
       - name: Sync Homebrew Tap (Optional)
-        if: env.TAP_TOKEN != ''
         env:
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'zhangkkan/homebrew-tap' }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
+          if [[ -z "${TAP_TOKEN:-}" ]]; then
+            echo "HOMEBREW_TAP_TOKEN is not configured; skipping Homebrew tap sync."
+            exit 0
+          fi
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TAP_TOKEN}" | base64 | tr -d '\n')"
           git -c "http.extraheader=${auth_header}" clone "https://github.com/${TAP_REPO}.git" .build/homebrew-tap
           mkdir -p .build/homebrew-tap/Casks
