@@ -1,107 +1,130 @@
-# MarkTrail
+<div align="center">
+  <img src="./docs/icon.png" alt="MarkTrail Icon" width="84" height="84" />
+  <h1>MarkTrail</h1>
+  <p><strong>给散落在 Mac 各处的 Markdown 文件留一份阅读历史，打开即读，按需编辑。</strong></p>
 
-**给散落在 Mac 各处的 Markdown 文件留一份阅读历史。**
+  <p>
+    <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-117664?style=flat-square" alt="macOS 14+" />
+    <img src="https://img.shields.io/badge/Stack-Swift%20%2F%20AppKit%20%2F%20SwiftUI-2563eb?style=flat-square" alt="Swift AppKit SwiftUI" />
+    <img src="https://img.shields.io/badge/Privacy-100%25%20Local%20%26%20Offline-0284c7?style=flat-square" alt="100% Local & Offline" />
+    <img src="https://img.shields.io/badge/License-GPL--3.0--only-7c3aed?style=flat-square" alt="GPL-3.0-only" />
+  </p>
 
-从 Finder 打开一份提测说明、一段 AI 生成的排查记录或仓库里的 README，直接看到排版后的内容。几天后，即使想不起文件放在哪个项目，也能用标题、文件名或路径找回来。文件留在原目录，无需导入或创建资料库。
+  <p>
+    <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+  </p>
 
-> macOS 14+ · 单窗口 · 默认阅读 · 离线渲染 · 两种编辑模式
+  <p>
+    <a href="#界面预览">界面预览</a> •
+    <a href="#核心特性">核心特性</a> •
+    <a href="#三种模式">三种模式</a> •
+    <a href="#从源码运行">从源码运行</a> •
+    <a href="#历史与隐私">历史与隐私</a> •
+    <a href="#开发与许可">开发与许可</a>
+  </p>
+</div>
 
-![MarkTrail 阅读模式（浅色）](docs/screenshots/reader-light.png)
+---
+
+从 Finder 打开一份提测说明、一段 AI 生成的排查记录或仓库里的 README，直接看到排版后的内容。几天后，即使想不起文件放在哪个项目，也能用标题、文件名或路径找回来。文件始终留在原目录，无需导入或创建资料库。
+
+![MarkTrail 阅读模式（浅色）](./docs/screenshots/reader-light.png)
 
 ## 界面预览
 
-### 实时编辑（⌘2）
-
-光标附近显示 Markdown 标记，支持表格直接编辑、代码块语言切换与 Mermaid 预览。
-
-![MarkTrail 实时编辑模式](docs/screenshots/live-edit.png)
-
-### 源码编辑（⌘3）
-
-显示行号、语法着色与原始标记，与实时编辑共享草稿与撤销历史。
-
-![MarkTrail 源码编辑模式](docs/screenshots/source-edit.png)
-
-### 深色模式
-
-跟随系统外观自动切换侧边栏、正文、代码高亮与 Mermaid 图表配色。
-
-![MarkTrail 阅读模式（深色）](docs/screenshots/reader-dark.png)
+<table>
+  <tr>
+    <th align="center">实时编辑（⌘2）</th>
+    <th align="center">源码编辑（⌘3）</th>
+  </tr>
+  <tr>
+    <td><img src="./docs/screenshots/live-edit.png" alt="MarkTrail 实时编辑模式" /></td>
+    <td><img src="./docs/screenshots/source-edit.png" alt="MarkTrail 源码编辑模式" /></td>
+  </tr>
+  <tr>
+    <th align="center" colspan="2">深色模式（跟随系统外观自动切换侧栏、正文、代码高亮与 Mermaid 图表）</th>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="./docs/screenshots/reader-dark.png" alt="MarkTrail 深色模式" /></td>
+  </tr>
+</table>
 
 ## 适合哪些工作
 
 | 使用场景 | MarkTrail 能做什么 |
-| --- | --- |
-| 临时文档散落在多个仓库和下载目录 | 按日期或打开频次回找、星标常用文件，区分不同项目的同名 README |
-| 看 AI 工具或同事不断更新的说明 | 阅读模式跟随文件变化，本地图片、代码和 Mermaid 在应用内渲染 |
-| 提测前改两行文案、补一张截图或调整表格 | 在实时编辑里修改，切到源码检查 Markdown，再保存原文件 |
-| 日常开发使用专门的编辑器和终端 | 从工具栏或历史记录直接定位到 Finder、QSpace Pro、VS Code、终端或 Vim |
+| :--- | :--- |
+| **临时文档散落在多个仓库和下载目录** | 按日期或打开频次回找、星标置顶常用文件，区分不同项目的同名 README |
+| **看 AI 工具或同事不断更新的说明** | 阅读模式自动跟随文件变化，本地图片、代码高亮、GitHub 提示框与 Mermaid 均在应用内离线渲染 |
+| **提测前改两行文案、补截图或调表格** | 在实时编辑里直接修改，切到源码检查 Markdown，写盘前自动检测冲突再保存原文件 |
+| **日常开发使用专门的编辑器和终端** | 从顶栏 `⋯` 菜单或侧栏右键直接跳转 Finder、QSpace Pro、VS Code、终端或 Vim |
 
-## 优势与取舍
+## 核心特性
 
-- **打开即读。** 使用原生窗口和侧栏，只有进入编辑模式时才载入 CodeMirror 6。渲染脚本随应用打包，支持系统深浅色。
-- **保留原有工作流。** 不扫描整个磁盘建索引，只记录打开过的路径。搜索范围是历史元数据，不包含全文。移动文件后旧路径会失效。
-- **按需编辑。** 实时排版基于 Markdown 源码，切至源码模式可检查实际字符。表格支持基本的单行单元格，复杂嵌套语法建议直接编辑源码。
-- **边界明确。** 当前为单窗口、单文档、UTF-8、本机使用。没有多标签、跨设备同步、协作、知识图谱或自动恢复未保存草稿。超长文档和大型图表可能增加编辑延迟。
+- **打开即读，极致轻量**：原生 macOS 单行紧凑顶栏与侧边栏，仅在进入编辑模式时按需载入 CodeMirror 6。所有渲染脚本随应用本地打包，无外部 CDN 依赖，自动适配系统深浅色。
+- **保留原有工作流**：不扫描全盘建索引，不迁移文件，只记录你打开过的路径。移动文件后旧路径会标注失效，可一键清理。
+- **现代 GitHub README 友好**：阅读模式支持安全 HTML 子集（居中头图、`<details>`、`<kbd>` 等）、离线渲染 shields.io 徽章、GitHub Alerts（`[!NOTE]`/`[!TIP]` 等）与横向滚动宽表，默认禁用脚本与远程图片请求。
+- **按需编辑与清晰边界**：实时编辑与源码编辑共享草稿、选区与撤销历史。当前定位为单窗口、单文档、UTF-8、本机使用，不包含多标签、跨设备同步、协作或知识图谱。
+
+## 三种模式
+
+| 快捷键 | 功能 |
+| :--- | :--- |
+| `⌘1` | **阅读模式**：每次打开文件默认进入，无编辑干扰，自动跟随磁盘变更 |
+| `⌘2` | **实时编辑**：光标附近展开 Markdown 标记，其余内容按排版显示 |
+| `⌘3` | **源码编辑**：显示行号、语法着色与原始 Markdown 标记 |
+| `⌘B` / `⌘I` / `⌘K` | 实时编辑中添加粗体、斜体或链接 |
+| `⌘S` / `⇧⌘S` | 保存原文件，或另存为新文件并打开副本 |
+| `⌘Z` / `⇧⌘Z` | 撤销或重做（切换模式与自动刷新均不增加阅读次数） |
+
+### 在实时编辑里插入内容
+
+进入实时编辑后，点击顶栏 **＋** 菜单，或直接键入 Markdown 语法：
+
+- **图片**：复制截图后按 `⌘V` 或点「粘贴图片」，应用将 PNG 写入文档同级 `assets/` 并插入相对链接。撤销只移除草稿中的链接，已写入图片保留。
+- **表格**：点击单元格直接修改，`Tab` 横向移动、`Enter` 纵向移动，配合 `Shift` 反向移动；支持一键增删行列与整列对齐。
+- **代码块**：选择文字插入代码块或直接输入围栏，支持切换语言高亮与一键复制。
+- **Mermaid 图表**：编辑 `mermaid` 代码围栏，停顿约 300 毫秒后在下方实时预览；语法错误给出提示，修正后自动重绘。
 
 ## 从源码运行
 
-需要 macOS 14 或更新系统、Swift 和 macOS SDK（Xcode Command Line Tools 即可），以及 Node.js 和 npm。先解压源码，在项目根目录运行以下命令。
+需要 **macOS 14+**、Xcode Command Line Tools（提供 Swift 与 macOS SDK），以及 Node.js 和 npm。
 
-```sh
+```bash
+git clone https://github.com/zhangkkan/MarkTrail.git
+cd MarkTrail
 npm ci --ignore-scripts --no-audit --no-fund
 ./build.sh
 open -a "$PWD/dist/MarkTrail.app" README.md
 ```
 
-首次安装依赖需要联网，依赖齐全后可离线构建。生成的 `dist/MarkTrail.app` 使用当前 Mac 的 CPU 架构和本地 ad hoc 签名。它不是经 Apple 公证的通用安装包。
+> [!TIP]
+> 首次安装 npm 依赖需要联网，依赖齐全后即可完全离线构建。生成的 `dist/MarkTrail.app` 使用当前 Mac 的 CPU 架构和本机 ad hoc 签名，并非经 Apple 公证的通用分发包。
 
 ### 设为默认阅读器
 
 1. 将 `dist/MarkTrail.app` 拖入「应用程序」。
-2. 在 Finder 选中一个 `.md` 文件，按 ⌘I，在「打开方式」中选择 MarkTrail，点击「全部更改」。按需为 `.markdown` 重复操作。
-3. 也可以拖放文件到窗口或 Dock 图标，按 ⌘O 选文件，或运行 `open -a MarkTrail README.md`。
+2. 在 Finder 中选中任意 `.md` 文件，按 `⌘I`，在「打开方式」中选择 **MarkTrail**，点击「全部更改」（可按需对 `.markdown` 重复）。
+3. 也可以直接拖放文件到窗口或 Dock 图标，按 `⌘O` 选文件，或运行 `open -a MarkTrail README.md`。
 
-## 三种模式
+## 历史与隐私
 
-| 快捷键 | 功能 |
-| --- | --- |
-| ⌘1 | 阅读。每次打开文件默认进入此模式 |
-| ⌘2 | 实时编辑。光标附近显示 Markdown 标记，其余内容按排版显示 |
-| ⌘3 | 源码编辑。显示行号、语法着色与原始标记 |
-| ⌘B / ⌘I / ⌘K | 实时编辑中添加粗体、斜体或链接 |
-| ⌘S / ⇧⌘S | 保存原文件，或另存为新文件并打开副本 |
-| ⌘Z / ⇧⌘Z | 撤销或重做 |
-
-实时编辑与源码编辑共享草稿、选区和撤销历史。切换模式与自动刷新都不增加阅读次数。
-
-### 在实时编辑里插入内容
-
-点击工具栏的 **＋** 菜单。也可以直接键入 Markdown。
-
-- **图片**　复制截图后按 ⌘V，或点「粘贴图片」。应用立即把 PNG 写入文档同级的 `assets/`，用唯一文件名插入相对链接。撤销或放弃编辑只移除草稿中的链接，已写入的图片仍保留。跨目录另存或移动文档时，请同时移动依赖的图片或调整链接。
-- **表格**　点击单元格修改内容，Tab 横向移动，Enter 纵向移动，配合 Shift 反向移动。选中单元格后增删行列或调整整列对齐。表头不可删除，最后一列保留。
-- **代码**　选择文字后插入代码块，或直接输入围栏。离开首行后可以选择语言、复制代码。常见语言自动着色，未知语言按纯文本显示。
-- **Mermaid**　插入示例或编辑已有的 mermaid 围栏，停顿约 300 毫秒后在代码下方预览。语法错误显示提示，修改后重新绘制。
-
-## 历史、保存与隐私
-
-- 本地历史保存在 `~/Library/Application Support/MarkTrail/history.json`，包含绝对路径、首个一级标题、首次和最近打开时间、次数及星标。没有阅读时长或正文副本。路径与标题可能包含敏感信息，请勿公开历史文件。
-- 搜索框旁的排序菜单显示篇数和近 7 个自然日的统计，可清理失效记录。清理前请确认外接磁盘已连接。右键移除记录不会删除原文件。
-- 约每 0.75 秒检查当前文件，约每 15 秒及应用激活时检查历史路径。没有本地修改时自动刷新，外部刷新会重置编辑撤销历史。
-- 保存前会比对磁盘原文，检测到冲突或删除时保留草稿，可另存到新文件。保存使用 UTF-8，保留 BOM 与未改动行的换行符。切换文件、返回阅读、关闭或退出时提示处理未保存修改。强制退出可能丢失草稿。
-- 应用未启用 App Sandbox，文件访问仍受 macOS 权限限制。阅读模式仅保留安全 HTML 子集并支持离线渲染常见徽章与 GitHub 提示框，默认禁用脚本与远程图片请求，支持本地相对路径图片。点击网页链接会交给系统浏览器。Vim 集成可能请求控制「终端」的自动化权限。VS Code 和 QSpace Pro 均为可选应用。
+- **本地历史**：保存在 `~/Library/Application Support/MarkTrail/history.json`，仅记录绝对路径、首个一级标题、首次/最近打开时间、次数与置顶状态，不存正文副本或阅读时长。路径与标题可能含敏感信息，请勿公开该文件。
+- **搜索与清理**：搜索框支持按标题、文件名与路径过滤；排序菜单提供篇数与近 7 天统计，并可清理失效记录（清理前请确认外接磁盘已连接）。右键移除记录不会删除原文件。
+- **并发与保存保护**：约每 0.75 秒检查当前文件变化、每 15 秒及应用激活时扫描历史路径。保存前比对磁盘原文，检测到外部冲突或删除时保留本地草稿供另存。UTF-8 编码保存并保留 BOM 与未改动行换行符。
+- **权限说明**：未启用 App Sandbox，文件访问遵循 macOS 系统权限。阅读模式仅保留安全 HTML 子集并离线渲染常见徽章，默认禁用脚本与远程图片请求；点击网页链接交给系统浏览器。Vim 集成会请求控制「终端」的自动化权限，VS Code 与 QSpace Pro 均为可选集成。
 
 ## 开发与许可
 
-在已登录的 Mac 图形会话中运行 `bash Tests/run.sh`。构建、测试和发布检查见 [开发指南](CONTRIBUTING.md)，依赖许可见 [第三方声明](THIRD_PARTY.md)。
-
-MarkTrail 采用 [GNU 通用公共许可证第 3 版](LICENSE)（`GPL-3.0-only`），仅适用第 3 版。第三方组件保留各自的许可证。
+- 运行测试：在已登录的 Mac 图形会话中执行 `bash Tests/run.sh`。
+- 更多指引：构建、测试与发布检查见 [开发指南](CONTRIBUTING.md)，依赖与随包声明见 [第三方声明](THIRD_PARTY.md)。
+- 开源协议：MarkTrail 采用 [GNU 通用公共许可证第 3 版](LICENSE)（`GPL-3.0-only`），仅适用第 3 版；第三方组件保留各自许可证。
 
 ## 试读示例
 
+在 MarkTrail 中打开本文件即可体验实时勾选、代码高亮与 Mermaid 渲染：
+
 - [x] 打开这份 README
-- [ ] 按 ⌘2，勾选这一项，再按 ⌘3 查看源码
+- [ ] 按 `⌘2` 勾选这一项，再按 `⌘3` 查看源码
 
 ```swift
 let document = "MarkTrail"

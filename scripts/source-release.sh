@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 files=(
-  .gitignore LICENSE README.md CONTRIBUTING.md THIRD_PARTY.md
-  docs/screenshots/{reader-light,reader-dark,live-edit,source-edit}.png
+  .gitignore LICENSE README.md README.en.md CONTRIBUTING.md THIRD_PARTY.md
+  docs/icon.png docs/screenshots/{reader-light,reader-dark,live-edit,source-edit}.png
   Info.plist package.json package-lock.json build.sh
   Sources/{App,Editor,History,Model,Reader,Window}.swift
   Tests/{HistoryTests.swift,Smoke.swift,run.sh}
